@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Meeting Summarizer</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 20px; }
+      .row { margin-bottom: 12px; }
+      textarea { width: 100%; min-height: 220px; }
+      input[type="text"], input[type="email"] { width: 100%; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      .card { border: 1px solid #ddd; padding: 12px; border-radius: 8px; }
+      .muted { color: #666; font-size: 13px; }
+      button { padding: 8px 12px; cursor: pointer; }
+      .inline { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .chips button { border-radius: 9999px; border: 1px solid #ccc; background: #fafafa; }
+      .hidden { display: none; }
+      .row label { display: block; margin-bottom: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>AI Meeting Summarizer</h1>
+
+    <div class="card">
+      <div class="row">
+        <label>Upload transcript (.txt/.md, optional):</label>
+        <input type="file" id="file" accept=".txt,.md,text/plain,text/markdown" />
+      </div>
+
+      <div class="row">
+        <label>Or paste transcript text:</label>
+        <textarea id="rawText" placeholder="Paste transcript here..."></textarea>
+      </div>
+
+      <div class="row">
+        <label>Custom instruction/prompt:</label>
+        <input id="prompt" type="text" placeholder="e.g., Summarize in bullet points for executives" />
+      </div>
+
+      <div class="row">
+        <div class="inline chips">
+          <span class="muted">Quick prompts:</span>
+          <button data-prompt="Summarize in 5 bullet points for executives. Include key decisions, owners, and deadlines.">Exec brief</button>
+          <button data-prompt="Highlight only action items with owners and due dates.">Action items only</button>
+          <button data-prompt="Extract only risks and decisions, with owners and next steps.">Risks & Decisions</button>
+          <button data-prompt="Create a concise meeting minutes summary with agenda, takeaways, and follow-ups.">Meeting minutes</button>
+        </div>
+      </div>
+
+      <div class="row inline">
+        <button id="generateBtn">Generate Summary</button>
+        <span id="genStatus" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="row">
+        <label>Editable summary:</label>
+        <textarea id="summary" class="mono" placeholder="Your summary will appear here and is editable..."></textarea>
+      </div>
+      <div class="row hidden" id="shareRow">
+        <label>Share link:</label>
+        <input id="shareLink" type="text" readonly />
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>Share via Email</h3>
+      <div class="row">
+        <label>Recipients (comma or semicolon separated):</label>
+        <input id="recipients" type="text" placeholder="alice@example.com, bob@example.com" />
+      </div>
+      <div class="row">
+        <label>Subject:</label>
+        <input id="subject" type="text" value="Meeting Summary" />
+      </div>
+      <div class="row inline">
+        <button id="sendBtn">Send Email</button>
+        <span id="emailStatus" class="muted"></span>
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
