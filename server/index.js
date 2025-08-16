@@ -12,13 +12,33 @@ import { v4 as uuidv4 } from "uuid";
 import basicAuth from "basic-auth";
 import { marked } from "marked";
 
-dotenv.config();
+console.log("Server script starting...");
 
 const app = express();
+dotenv.config();
+console.log("Loaded GROQ_API_KEY:", process.env.GROQ_API_KEY);
+
+
 const PORT = process.env.PORT || 8080;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 
-app.use(cors({ origin: CORS_ORIGIN.split(",").map(s => s.trim()), credentials: false }));
+app.use(cors({
+  origin: function(origin, callback) {
+    // Allow requests without origin (like curl, Postman)
+    if (!origin) return callback(null, true);
+    // For development, allow any localhost origin
+    if (origin.startsWith("http://localhost")) return callback(null, true);
+    // Only allow whitelisted origins
+    const allowed = CORS_ORIGIN.split(",").map(s => s.trim());
+    if (allowed.includes("*") || allowed.includes(origin)) return callback(null, true);
+    return callback(new Error("Not allowed by CORS"), false);
+  },
+  credentials: false
+}));
+
+app.options('*', cors());
+
+// app.use(cors({ origin: CORS_ORIGIN.split(",").map(s => s.trim()), credentials: false }));
 app.use(express.json({ limit: "2mb" }));
 app.use(morgan("tiny"));
 
@@ -48,7 +68,7 @@ const useGroq = !!groqKey;
 const groq = groqKey ? new Groq({ apiKey: groqKey }) : null;
 const openai = openaiKey ? new OpenAI({ apiKey: openaiKey }) : null;
 
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.1-70b-versatile";
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 async function generateSummary({ prompt, text }) {
@@ -190,32 +210,58 @@ app.get("/s/:id", async (req, res) => {
     const { id } = req.params;
     const row = await db.get("SELECT summary, created_at FROM summaries WHERE id = ?", [id]);
     if (!row) return res.status(404).send("Not found");
+
     const html = marked.parse(row.summary || "");
-    res.send(`<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Shared Summary</title>
-  <style>
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
-    .card { max-width: 860px; margin: 0 auto; }
-    .muted { color: #666; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>Meeting Summary</h1>
-    <div class="muted">Created at: ${row.created_at}</div>
-    <hr/>
-    <div>${html}</div>
-  </div>
-</body>
-</html>`);
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8"/>
+        <title>Meeting Summary</title>
+      </head>
+      <body>
+        <div>${html}</div>
+        <p><em>Created at: ${row.created_at}</em></p>
+      </body>
+      </html>
+    `);
   } catch (e) {
-    res.status(500).send("Failed to render summary");
+    res.status(500).send("Error loading summary");
   }
 });
+
+
+// app.get("/s/:id", async (req, res) => {
+//   try {
+//     const { id } = req.params;
+//     const row = await db.get("SELECT summary, created_at FROM summaries WHERE id = ?", [id]);
+//     if (!row) return res.status(404).send("Not found");
+//     const html = marked.parse(row.summary || "");
+//     res.send(`<!doctype html>
+// <html>
+// <head>
+//   <meta charset="utf-8" />
+//   <meta name="viewport" content="width=device-width, initial-scale=1" />
+//   <title>Shared Summary</title>
+//   <style>
+//     body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+//     .card { max-width: 860px; margin: 0 auto; }
+//     .muted { color: #666; font-size: 12px; }
+//   </style>
+// </head>
+// <body>
+//   <div class="card">
+//     <h1>Meeting Summary</h1>
+//     <div class="muted">Created at: ${row.created_at}</div>
+//     <hr/>
+//     <div>${html}</div>
+//   </div>
+// </body>
+// </html>`);
+//   } catch (e) {
+//     res.status(500).send("Failed to render summary");
+//   }
+// });
 
 // Admin: list recent summaries (basic auth)
 app.get("/api/admin/summaries", adminAuth, async (req, res) => {
@@ -230,34 +276,69 @@ app.get("/api/admin/summaries", adminAuth, async (req, res) => {
 // Email
 app.post("/api/email", emailLimiter, async (req, res) => {
   try {
-    const { to, subject, html, text } = req.body || {};
-    if (!to) return res.status(400).json({ error: "Missing 'to'." });
+    const { to, subject, html } = req.body;
+    if (!to || !html) return res.status(400).json({ error: "Missing fields: to, html" });
 
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: String(process.env.SMTP_SECURE || "false") === "true",
+      port: Number(process.env.SMTP_PORT) || 587,
+      secure: process.env.SMTP_SECURE === "true",
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS
       }
     });
 
-    const info = await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM,
       to,
-      subject: subject || "Meeting Summary",
-      text: text || undefined,
-      html: html || undefined
+      subject,
+      html
     });
 
-    res.json({ ok: true, messageId: info.messageId });
+    res.json({ ok: true });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: err.message || "Email send failed" });
+    res.status(500).json({ error: "Failed to send email" });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`Server listening on :${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
+
+
+
+// app.post("/api/email", emailLimiter, async (req, res) => {
+//   try {
+//     const { to, subject, html, text } = req.body || {};
+//     if (!to) return res.status(400).json({ error: "Missing 'to'." });
+
+//     const transporter = nodemailer.createTransport({
+//       host: process.env.SMTP_HOST,
+//       port: Number(process.env.SMTP_PORT || 587),
+//       secure: String(process.env.SMTP_SECURE || "false") === "true",
+//       auth: {
+//         user: process.env.SMTP_USER,
+//         pass: process.env.SMTP_PASS
+//       }
+//     });
+
+//     const info = await transporter.sendMail({
+//       from: process.env.SMTP_FROM || process.env.SMTP_USER,
+//       to,
+//       subject: subject || "Meeting Summary",
+//       text: text || undefined,
+//       html: html || undefined
+//     });
+
+//     res.json({ ok: true, messageId: info.messageId });
+//   } catch (err) {
+//     console.error(err);
+//     res.status(500).json({ error: err.message || "Email send failed" });
+//   }
+// });
+
+// app.listen(PORT, () => {
+//   console.log(`Server listening on :${PORT}`);
+// });

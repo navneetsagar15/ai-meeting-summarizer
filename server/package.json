@@ -4,9 +4,10 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "node --env-file=.env index.js",
+    "dev": "node index.js",
     "start": "node index.js"
   },
+  
   "dependencies": {
     "basic-auth": "^2.0.1",
     "cors": "^2.8.5",
