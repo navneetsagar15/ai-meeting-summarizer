@@ -1,6 +1,6 @@
 // Set this to your deployed backend URL when you deploy.
 // For local dev: point to http://localhost:8080
-const API_BASE = localStorage.getItem("API_BASE") || "http://localhost:8080" || "https://ai-meeting-summarizer-backend-0qrp.onrender.com";
+const API_BASE = localStorage.getItem("API_BASE") || "https://ai-meeting-summarizer-backend-0qrp.onrender.com"; // || "http://localhost:8080";
 
 const el = (id) => document.getElementById(id);
 const genBtn = el("generateBtn");
