@@ -1,135 +1,167 @@
-# AI Meeting Notes Summarizer & Sharer (Upgraded)
+# AI Meeting Notes Summarizer & Sharer
 
-This project provides an AI-powered meeting notes summarizer and sharer application with the following features:
+An AI-powered meeting notes summarizer and sharer web application that generates concise meeting summaries from transcripts using Groq or OpenAI, stores them in a SQLite database, and provides shareable summary links.
 
-Summarizes meeting transcripts using AI (Groq or OpenAI)
+## Live Server
 
-Stores summaries in a SQLite database
+`https://ai-meeting-summarizer-frontend-jy1c.onrender.com/`
 
-Provides shareable 1-click summary links
+---
 
-Supports file upload (.txt, .md) or direct text input
+## Features
 
-Basic admin authentication for managing summaries
+- Generate concise, well-structured meeting summaries from raw transcripts or uploaded files (.txt, .md).
+- Save and retrieve summaries via RESTful API.
+- Publicly share summaries rendered as Markdown in HTML.
+- Basic admin authentication for protected endpoints.
+- Rate limiting and usage logging for API requests.
+- Email summaries via SMTP (optional).
 
-Rate limiting and usage logging for API requests
+---
 
-Email summaries functionality via SMTP
+## Prerequisites
 
-Features
-Generate concise, well-structured meeting summaries from raw transcripts
+- Node.js (v18 or higher)
+- Groq API key or OpenAI API key
+- SMTP credentials (optional, for email functionality)
 
-Save and retrieve summaries via API
+---
 
-Public summary share pages render markdown to HTML
+## Installation & Setup
 
-Configurable AI provider and model through environment variables
+1.  **Clone the repository**
+2.  **Install dependencies**
+    ```
+    npm install
+    ```
+3.  **Configure environment variables**
+    -   Copy `.env.example` to `.env`
+        ```
+        cp .env.example .env
+        ```
+    -   Edit `.env` and set at least one AI provider key:
+        ```
+        Choose one API key:
+        GROQ_API_KEY=your_groq_api_key_here
+        or
+        OPENAI_API_KEY=your_openai_api_key_here
 
-Simple frontend interface to interact with the API
+        # Optional model settings
+        GROQ_MODEL=llama-3.3-70b-versatile
+        OPENAI_MODEL=gpt-4o-mini
 
-Getting Started
-Prerequisites
-Node.js 18 or higher installed
+        # Server settings
+        PORT=8080
+        CORS_ORIGIN=http://localhost:5173
 
-Groq API key or OpenAI API key
+        # SMTP (optional, for email functionality)
+        SMTP_HOST=smtp.gmail.com
+        SMTP_PORT=587
+        SMTP_SECURE=false
+        SMTP_USER=your_email@example.com
+        SMTP_PASS=your_email_password
+        SMTP_FROM="AI Notetaker <your_email@example.com>"
 
-SMTP credentials for sending emails (optional)
+        # Admin credentials for basic auth
+        ADMIN_USER=admin
+        ADMIN_PASS=changeme
 
-Installation
-Clone the repository
+        # Rate limiting and security secrets
+        RATE_LIMIT=100
+        AUTH_SECRET=some_random_long_secret
 
-Install dependencies:
+        # Database path
+        DATABASE_URL=file:./summaries.db
+        ```
 
-npm install
- 
- Create a .env file based on file.env.example and configure your environment variables:
+---
 
-# ==== Required (choose one provider) ====
-GROQ_API_KEY=your_groq_api_key_here
-# or
-OPENAI_API_KEY=your_openai_api_key_here
+## Running the Server
 
-# ==== Optional Model Tweaks ====
-GROQ_MODEL=llama-3.1-70b-versatile
-OPENAI_MODEL=gpt-4o-mini
+Start the backend server with:
 
-# ==== Server ====
-PORT=8080
-CORS_ORIGIN=http://localhost:5173
-
-# ==== SMTP (for nodemailer) ====
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=your_email@example.com
-SMTP_PASS=your_email_password
-SMTP_FROM="AI Notetaker <your_email@example.com>"
-
-# ==== Admin (Basic Auth for admin endpoints) ====
-ADMIN_USER=admin
-ADMIN_PASS=changeme
-
-RATE_LIMIT=100   # max requests per day per IP
-AUTH_SECRET=some_random_long_secret   # for one-click summary links
-
-# Database
-DATABASE_URL=file:./summaries.db
-Start the server:
-
-
+```
 npm run start
 
-Usage
-Health Check: Access /api/health to verify the server status and AI provider in use.
+```
+For development with automatic reload, use:
+```
+npm run dev
+```
+By default, the server runs on port 8080.
 
-Summarize: Send POST requests to /api/summarize with either a JSON body containing prompt and text or a multipart form-data including a file and prompt to generate meeting summaries.
+---
 
-Retrieve Summaries: GET /api/summaries/:id returns summary data by ID.
+## Usage
 
-Public Share: Visit /s/:id to view a rendered HTML page of the summary.
+-   **Health Check:**
+    `GET /api/health`
+    Confirm server status and AI provider in use.
+-   **Generate Summary:**
+    `POST /api/summarize`
+    Accepts JSON (`prompt` and `text`) or a multipart form-data upload (file + `prompt`). Returns summary and shareable link.
+-   **Get Summary by ID:**
+    `GET /api/summaries/:id`
+    Retrieves stored summary data.
+-   **Public Share Page:**
+    `GET /s/:id`
+    Views summary rendered as Markdown in HTML.
+-   **Email Summary:**
+    `POST /api/email`
+    Sends summary via email (requires SMTP config).
 
-Admin Interface and API endpoints are protected via Basic Authentication.
+> Note: Admin API endpoints are protected with basic authentication.
 
-Email summaries using the /api/email endpoint (requires SMTP configuration).
+---
 
-Project Structure
-index.js: Main Express.js server implementation and route handlers.
+## Project Structure
 
-db.js: SQLite database setup and schema migrations.
+-   `index.js` — Express server and route handlers
+-   `db.js` — SQLite database setup and migrations
+-   `script.js` — Frontend JavaScript for API interaction
+-   `index.html` — Simple frontend UI
+-   `.env.example` — Environment variable template
+-   `package.json` — Project metadata and dependencies
 
-package.json: Project metadata and dependencies.
+---
 
-script.js: Frontend JavaScript to interact with backend APIs.
+## Development Quick Start (Local)
 
-index.html: Frontend HTML interface.
+1.  In terminal A (backend):
+    ```
+    cd server
+    cp .env.example .env # Set API keys and SMTP config
+    npm install
+    npm run dev
+    ```
+2.  In terminal B (frontend):
+    ```
+    cd client
+    python -m http.server 5173
+    ```
+3.  Open your browser at `http://localhost:5173`
+    -   Adjust backend URL in `client/script.js` (`API_BASE`) if needed.
 
-.env.example: Environment variable template (do not commit actual secrets).
+---
 
-Dependencies
-express
+## Dependencies
 
-dotenv
+-   express
+-   dotenv
+-   cors
+-   multer
+-   nodemailer
+-   groq-sdk
+-   openai
+-   sqlite3
+-   express-rate-limit
+-   morgan
+-   basic-auth
+-   marked
+-   uuid
 
-cors
+---
 
-multer
+## Contact
 
-nodemailer
-
-groq-sdk
-
-openai
-
-sqlite3
-
-express-rate-limit
-
-morgan
-
-basic-auth
-
-marked
-
-
-Contact
-For questions or support, please contact navneetsagar15@gmail.com.
+For questions or support, contact: **navneetsagar15@gmail.com**
